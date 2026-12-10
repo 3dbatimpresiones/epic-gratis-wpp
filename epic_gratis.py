@@ -159,24 +159,40 @@ pre{{white-space:pre-wrap;background:#141a2b;padding:14px;border-radius:12px;fon
 .btns{{display:flex;gap:10px;flex-wrap:wrap}}
 button,a.b{{flex:1;padding:14px;border:0;border-radius:12px;font:700 16px Outfit;cursor:pointer;text-align:center;text-decoration:none;color:#fff;background:#2b6cff}}
 .wa{{background:#25d366!important;color:#04210f!important}} small{{opacity:.7}}
+.estado{{background:#141a2b;padding:12px;border-radius:12px}}
 </style></head><body>
 <h1>🎮 Juegos gratis en Epic Games</h1>
 <img id="ban" src="banner.jpg?v={version}" alt="Banner juegos gratis">
 <div class="btns" style="margin-top:12px">
-<button class="wa" id="share">📲 Compartir banner + texto</button>
+<button class="wa" id="copy">📋 Copiar para WhatsApp</button>
 <a class="b" href="banner.jpg?v={version}" download="juegos-gratis-epic.jpg">⬇ Descargar banner</a></div>
+<p id="estado" class="estado">Paso 1: tocá «Copiar». Pegá el texto en WhatsApp y volvé a esta pestaña: se copia el banner solo.</p>
 <h2>Mensaje para el grupo</h2><pre id="t">{html.escape(texto)}</pre>
-<div class="btns"><button id="copy">Copiar texto</button><a class="b wa" href="{wa}">Abrir WhatsApp (solo texto)</a></div>
-<p><small>En el celular, «Compartir» manda la imagen con el texto como pie: elegí WhatsApp y el grupo.<br>Actualizado {datetime.now(timezone.utc).strftime('%d/%m/%Y %H:%M')} UTC</small></p>
+<div class="btns"><a class="b" href="{wa}">Abrir WhatsApp (solo texto)</a></div>
+<p><small>Actualizado {datetime.now(timezone.utc).strftime('%d/%m/%Y %H:%M')} UTC</small></p>
 <script>
-const txt=document.getElementById('t').innerText;
-document.getElementById('copy').onclick=e=>{{navigator.clipboard.writeText(txt);e.target.textContent='¡Copiado!'}};
-document.getElementById('share').onclick=async()=>{{
-  const b=await (await fetch(document.getElementById('ban').src)).blob();
-  const f=new File([b],'juegos-gratis-epic.jpg',{{type:'image/jpeg'}});
-  if(navigator.canShare&&navigator.canShare({{files:[f]}})){{await navigator.share({{files:[f],text:txt}});}}
-  else{{navigator.clipboard.writeText(txt);alert('Tu navegador no comparte imágenes: el texto quedó copiado; descargá el banner.');}}
+const txt=document.getElementById('t').innerText, est=document.getElementById('estado');
+let falta=false;
+async function pngBanner(){{
+  const img=document.getElementById('ban'); await img.decode();
+  const c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight;
+  c.getContext('2d').drawImage(img,0,0);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}}
+async function copiarBanner(){{
+  if(!falta) return;
+  try{{
+    await navigator.clipboard.write([new ClipboardItem({{'image/png':pngBanner()}})]);
+    falta=false; est.textContent='✅ Banner copiado. Pegalo en WhatsApp (Ctrl+V).';
+  }}catch(e){{ est.textContent='No pude copiar la imagen: tocá la pantalla o usá «Descargar banner».'; }}
+}}
+document.getElementById('copy').onclick=async()=>{{
+  await navigator.clipboard.writeText(txt); falta=true;
+  est.textContent='✅ Texto copiado. Pegalo en WhatsApp y volvé a esta pestaña para copiar el banner.';
 }};
+window.addEventListener('focus',()=>setTimeout(copiarBanner,150));
+document.addEventListener('visibilitychange',()=>{{ if(!document.hidden) setTimeout(copiarBanner,150); }});
+document.addEventListener('click',e=>{{ if(e.target.id!=='copy') copiarBanner(); }});
 </script>
 </body></html>"""
 
