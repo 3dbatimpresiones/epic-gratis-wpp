@@ -12,7 +12,7 @@ import os
 import sys
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import banner
@@ -27,12 +27,21 @@ PAGE_URL = f"https://{REPO.split('/')[0].lower()}.github.io/{REPO.split('/')[1]}
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 
 
-def fecha(iso):
-    d = datetime.fromisoformat(iso.replace("Z", "+00:00"))
-    # Argentina = UTC-3
-    d = d.astimezone(timezone.utc).timestamp() - 3 * 3600
-    d = datetime.fromtimestamp(d, timezone.utc)
-    return d.strftime("%d/%m %H:%M")
+ARG = timezone(timedelta(hours=-3))
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def fecha(iso, ahora=None):
+    """'hoy a las 13:00', 'mañana a las 13:00' o 'el viernes 12/12 a las 13:00' (hora ARG)."""
+    d = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(ARG)
+    hoy = (ahora or datetime.now(ARG)).astimezone(ARG).date()
+    hora = d.strftime("%H:%M")
+    dif = (d.date() - hoy).days
+    if dif == 0:
+        return f"hoy a las {hora}"
+    if dif == 1:
+        return f"mañana a las {hora}"
+    return f"el {DIAS[d.weekday()]} {d.strftime('%d/%m')} a las {hora}"
 
 
 def slug_de(el):
@@ -88,13 +97,13 @@ def obtener():
 def mensaje(ahora, proximos):
     l = ["🎮 *JUEGOS GRATIS EN EPIC GAMES* 🎮", ""]
     for j in ahora:
-        l += [f"✅ *{j['titulo']}*", f"⏳ Gratis hasta el {fecha(j['hasta'])} (hora ARG)",
+        l += [f"✅ *{j['titulo']}*", f"⏳ Gratis hasta {fecha(j['hasta'])} (hora ARG)",
               f"👉 {j['link']}", ""]
     if proximos:
         l.append("🔜 *Próximamente:*")
         for j in proximos:
             nombre = j["titulo"] if "mystery" not in j["titulo"].lower() else "Juego misterioso"
-            l.append(f"• {nombre} — desde el {fecha(j['desde'])}")
+            l.append(f"• {nombre} — se desbloquea {fecha(j['desde'])}")
         l.append("")
     l.append("Reclamalo antes de que termine y queda tuyo para siempre 🙌")
     return "\n".join(l)
@@ -106,12 +115,12 @@ def es_misterio(j):
 
 def tarjetas_banner(ahora, proximos):
     t = [{"titulo": j["titulo"], "imagen": j["imagen"], "franja": "GRATIS AHORA",
-          "linea": f"Gratis hasta el {fecha(j['hasta'])} (hora ARG)", "activa": True} for j in ahora]
+          "linea": f"Gratis hasta {fecha(j['hasta'])} (hora ARG)", "activa": True} for j in ahora]
     for j in proximos:
         m = es_misterio(j)
         t.append({"titulo": "" if m else j["titulo"], "imagen": j["imagen"],
                   "franja": "JUEGO MISTERIOSO" if m else "PRÓXIMAMENTE",
-                  "linea": f"Se desbloquea el {fecha(j['desde'])}", "activa": False})
+                  "linea": f"Se desbloquea {fecha(j['desde'])}", "activa": False})
     return t
 
 
