@@ -146,7 +146,7 @@ def tarjetas_banner(ahora, proximos):
     return t
 
 
-def pagina(texto, version):
+def pagina(texto, version, proximo, clave):
     wa = "https://wa.me/?text=" + urllib.parse.quote(texto)
     return f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -163,9 +163,12 @@ pre{{white-space:pre-wrap;background:#141a2b;padding:14px;border-radius:12px;fon
 button,a.b{{flex:1;padding:14px;border:0;border-radius:12px;font:700 16px Outfit;cursor:pointer;text-align:center;text-decoration:none;color:#fff;background:#2b6cff}}
 .wa{{background:#25d366!important;color:#04210f!important}} small{{opacity:.7}}
 .estado{{background:#141a2b;padding:12px;border-radius:12px}}
+.cuenta{{margin-top:12px;text-align:center;font-size:20px;background:#141a2b;padding:14px;border-radius:12px}}
+.cuenta b{{font-size:30px;color:#26bbff;font-variant-numeric:tabular-nums;display:block}}
 </style></head><body>
 <h1>🎮 Juegos gratis en Epic Games</h1>
 <img id="ban" src="banner.jpg?v={version}" alt="Banner juegos gratis">
+<div id="cuenta" class="cuenta" data-hasta="{proximo}" data-clave="{clave}"></div>
 <div class="btns" style="margin-top:12px">
 <button class="wa" id="copy">📋 Copiar para WhatsApp</button>
 <a class="b" href="banner.jpg?v={version}" download="juegos-gratis-epic.jpg">⬇ Descargar banner</a></div>
@@ -175,6 +178,27 @@ button,a.b{{flex:1;padding:14px;border:0;border-radius:12px;font:700 16px Outfit
 <p><small>Actualizado {datetime.now(timezone.utc).strftime('%d/%m/%Y %H:%M')} UTC</small></p>
 <script>
 const txt=document.getElementById('t').innerText, est=document.getElementById('estado');
+const cu=document.getElementById('cuenta'), hasta=cu.dataset.hasta?new Date(cu.dataset.hasta):null;
+const dd=n=>String(n).padStart(2,'0');
+let buscando=false;
+async function buscarNuevo(){{
+  try{{
+    const d=await (await fetch('data.json?t='+Date.now(),{{cache:'no-store'}})).json();
+    if(d.clave!==cu.dataset.clave) location.reload();
+  }}catch(e){{}}
+}}
+function tic(){{
+  if(!hasta){{ cu.style.display='none'; return; }}
+  const ms=hasta-Date.now();
+  if(ms<=0){{
+    cu.innerHTML='🎁 ¡Epic ya liberó el nuevo juego!<b>Actualizando banner…</b><small>tarda unos minutos, la página se recarga sola</small>';
+    if(!buscando){{ buscando=true; buscarNuevo(); setInterval(buscarNuevo,60000); }}
+    return;
+  }}
+  const s=Math.floor(ms/1000), d=Math.floor(s/86400);
+  cu.innerHTML='⏳ Próximo juego en<b>'+(d?d+'d ':'')+dd(Math.floor(s%86400/3600))+':'+dd(Math.floor(s%3600/60))+':'+dd(s%60)+'</b>';
+}}
+tic(); setInterval(tic,1000);
 let falta=false;
 async function pngBanner(){{
   const img=document.getElementById('ban'); await img.decode();
@@ -208,7 +232,11 @@ def main():
     version = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
     banner.generar(tarjetas_banner(ahora, proximos), BASE / "docs" / "banner.jpg",
                    navidad(ahora, proximos), es_diario(ahora))
-    (BASE / "docs" / "index.html").write_text(pagina(texto, version), encoding="utf-8")
+    cambios = [j["desde"] for j in proximos] + [j["hasta"] for j in ahora]
+    proximo = min(cambios, key=lambda x: datetime.fromisoformat(x.replace("Z", "+00:00"))) if cambios else ""
+    clave = "|".join(sorted(f"{j['id']}:{j['hasta']}" for j in ahora))
+    (BASE / "docs" / "data.json").write_text(json.dumps({"clave": clave, "proximo": proximo}), encoding="utf-8")
+    (BASE / "docs" / "index.html").write_text(pagina(texto, version, proximo, html.escape(clave)), encoding="utf-8")
 
     vistos = set(json.loads(STATE.read_text("utf-8"))) if STATE.exists() else set()
     claves = {f"{j['id']}|{j['hasta']}" for j in ahora}
