@@ -55,7 +55,7 @@ def generar(tarjetas, destino):
     d.rounded_rectangle((x, y + 14, x + 40, y + 50), 4, outline=WHITE, width=4)
     d.rectangle((x - 3, y + 8, x + 43, y + 22), outline=WHITE, width=4)
     d.line((x + 20, y + 8, x + 20, y + 50), fill=WHITE, width=4)
-    d.text((x + 64, y + 2), "Juegos gratuitos", font=fuente(48), fill=WHITE)
+    d.text((x + 64, y + 2), "Juegos gratis en Epic Games", font=fuente(48), fill=WHITE)
     d.text((W - PAD - 84, y + 30), "GAMINGBAT", font=fuente(38),
            fill=WHITE, anchor="rm")
     logo = Path(__file__).parent / "logo" / "gamingbat.png"
