@@ -151,6 +151,9 @@ def pagina(texto, version):
     return f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Juegos gratis Epic · aviso WhatsApp</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b0f1a">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
 <style>
 body{{font-family:Outfit,sans-serif;background:#0b0f1a;color:#eef;padding:20px;max-width:760px;margin:auto}}
@@ -193,6 +196,7 @@ document.getElementById('copy').onclick=async()=>{{
 window.addEventListener('focus',()=>setTimeout(copiarBanner,150));
 document.addEventListener('visibilitychange',()=>{{ if(!document.hidden) setTimeout(copiarBanner,150); }});
 document.addEventListener('click',e=>{{ if(e.target.id!=='copy') copiarBanner(); }});
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body></html>"""
 
