@@ -86,7 +86,7 @@ def obtener():
             "imagen": imagen_de(el),
         }
         for o in ofertas(el, "promotionalOffers"):
-            ahora.append({**base, "hasta": o["endDate"]})
+            ahora.append({**base, "hasta": o["endDate"], "inicio": o["startDate"]})
             break
         for o in ofertas(el, "upcomingPromotionalOffers"):
             proximos.append({**base, "desde": o["startDate"]})
@@ -101,10 +101,21 @@ def navidad(ahora, proximos):
             or any(es_misterio(j) for j in ahora + proximos))
 
 
+def es_diario(ahora):
+    """True si el regalo activo dura ~1 día (rotación diaria de la maratón)."""
+    def h(j):
+        f = lambda x: datetime.fromisoformat(x.replace("Z", "+00:00"))
+        return (f(j["hasta"]) - f(j["inicio"])).total_seconds() / 3600
+    return any(h(j) <= 36 for j in ahora)
+
+
 def mensaje(ahora, proximos):
     if navidad(ahora, proximos):
-        l = ["🎄 *JUEGOS GRATIS EN EPIC GAMES* 🎄", "🎁 *Temporada navideña:* todos los días a las 13:00 "
-             "Epic regala un juego distinto. ¡Entrá cada día a reclamarlo!", ""]
+        l = ["🎄 *JUEGOS GRATIS EN EPIC GAMES* 🎄", (
+             "🎁 *Temporada navideña:* todos los días a las 13:00 Epic regala un juego distinto. "
+             "¡Entrá cada día a reclamarlo!" if es_diario(ahora) else
+             "🎁 *Temporada navideña:* Epic arrancó con sus regalos misteriosos. "
+             "¡Atentos al grupo, avisamos cada juego nuevo!"), ""]
     else:
         l = ["🎮 *JUEGOS GRATIS EN EPIC GAMES* 🎮", ""]
     for j in ahora:
@@ -176,7 +187,7 @@ def main():
     (BASE / "docs").mkdir(exist_ok=True)
     version = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
     banner.generar(tarjetas_banner(ahora, proximos), BASE / "docs" / "banner.jpg",
-                   navidad(ahora, proximos))
+                   navidad(ahora, proximos), es_diario(ahora))
     (BASE / "docs" / "index.html").write_text(pagina(texto, version), encoding="utf-8")
 
     vistos = set(json.loads(STATE.read_text("utf-8"))) if STATE.exists() else set()

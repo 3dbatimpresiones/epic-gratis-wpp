@@ -38,7 +38,7 @@ def recortar_texto(d, txt, f, ancho):
     return txt
 
 
-def generar(tarjetas, destino, navidad=False):
+def generar(tarjetas, destino, navidad=False, diario=False):
     """tarjetas: dicts con titulo, imagen, franja, linea, activa(bool)."""
     tarjetas = tarjetas[:4] or [{"titulo": "Sin juegos gratis hoy", "imagen": "",
                                  "franja": "VOLVÉ PRONTO", "linea": "", "activa": False}]
@@ -60,7 +60,7 @@ def generar(tarjetas, destino, navidad=False):
     if navidad:
         tx = x + 64 + d.textlength(titulo, font=fuente(48)) + 24
         fn = fuente(30, "SemiBold")
-        etiqueta = "TEMPORADA NAVIDEÑA · un juego por día"
+        etiqueta = "TEMPORADA NAVIDEÑA · un juego por día" if diario else "TEMPORADA NAVIDEÑA"
         d.rounded_rectangle((tx, y + 12, tx + d.textlength(etiqueta, font=fn) + 36, y + 58), 23, fill="#c0262d")
         d.text((tx + 18, y + 35), etiqueta, font=fn, fill=WHITE, anchor="lm")
     d.text((W - PAD - 84, y + 30), "GAMINGBAT", font=fuente(38),
