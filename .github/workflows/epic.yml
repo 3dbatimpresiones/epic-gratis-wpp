@@ -1,0 +1,27 @@
+name: Juegos gratis Epic
+on:
+  schedule:
+    - cron: "30 16 * * *"   # 13:30 ARG todos los días (Epic cambia jueves 13:00; en diciembre, diario)
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pillow
+      - run: python epic_gratis.py
+      - name: Guardar estado, banner y página
+        run: |
+          git config user.name "epic-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add state.json docs/
+          git diff --cached --quiet || { git commit -m "Actualiza juegos gratis"; git push; }
+      - name: Avisar con un issue
+        if: hashFiles('aviso.md') != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh issue create --title "$(head -1 aviso.md | sed 's/^# //')" --body-file aviso.md --assignee "${{ github.repository_owner }}"

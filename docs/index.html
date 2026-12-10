@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juegos gratis Epic · aviso WhatsApp</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:Outfit,sans-serif;background:#0b0f1a;color:#eef;padding:20px;max-width:760px;margin:auto}
+h1{font-size:22px} img{width:100%;border-radius:14px}
+pre{white-space:pre-wrap;background:#141a2b;padding:14px;border-radius:12px;font-family:inherit}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button,a.b{flex:1;padding:14px;border:0;border-radius:12px;font:700 16px Outfit;cursor:pointer;text-align:center;text-decoration:none;color:#fff;background:#2b6cff}
+.wa{background:#25d366!important;color:#04210f!important} small{opacity:.7}
+</style></head><body>
+<h1>🎮 Juegos gratis en Epic</h1>
+<img id="ban" src="banner.jpg?v=202612100748" alt="Banner juegos gratis">
+<div class="btns" style="margin-top:12px">
+<button class="wa" id="share">📲 Compartir banner + texto</button>
+<a class="b" href="banner.jpg?v=202612100748" download="juegos-gratis-epic.jpg">⬇ Descargar banner</a></div>
+<h2>Mensaje para el grupo</h2><pre id="t">🎮 *JUEGOS GRATIS EN EPIC GAMES* 🎮
+
+✅ *Strange Antiquities*
+⏳ Gratis hasta el 10/12 13:00 (hora ARG)
+👉 https://store.epicgames.com/es-ES/p/strange-antiquities-e37660
+
+🔜 *Próximamente:*
+• Juego misterioso — desde el 10/12 13:00
+
+Reclamalo antes de que termine y queda tuyo para siempre 🙌</pre>
+<div class="btns"><button id="copy">Copiar texto</button><a class="b wa" href="https://wa.me/?text=%F0%9F%8E%AE%20%2AJUEGOS%20GRATIS%20EN%20EPIC%20GAMES%2A%20%F0%9F%8E%AE%0A%0A%E2%9C%85%20%2AStrange%20Antiquities%2A%0A%E2%8F%B3%20Gratis%20hasta%20el%2010/12%2013%3A00%20%28hora%20ARG%29%0A%F0%9F%91%89%20https%3A//store.epicgames.com/es-ES/p/strange-antiquities-e37660%0A%0A%F0%9F%94%9C%20%2APr%C3%B3ximamente%3A%2A%0A%E2%80%A2%20Juego%20misterioso%20%E2%80%94%20desde%20el%2010/12%2013%3A00%0A%0AReclamalo%20antes%20de%20que%20termine%20y%20queda%20tuyo%20para%20siempre%20%F0%9F%99%8C">Abrir WhatsApp (solo texto)</a></div>
+<p><small>En el celular, «Compartir» manda la imagen con el texto como pie: elegí WhatsApp y el grupo.<br>Actualizado 10/12/2026 07:48 UTC</small></p>
+<script>
+const txt=document.getElementById('t').innerText;
+document.getElementById('copy').onclick=e=>{navigator.clipboard.writeText(txt);e.target.textContent='¡Copiado!'};
+document.getElementById('share').onclick=async()=>{
+  const b=await (await fetch(document.getElementById('ban').src)).blob();
+  const f=new File([b],'juegos-gratis-epic.jpg',{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});}
+  else{navigator.clipboard.writeText(txt);alert('Tu navegador no comparte imágenes: el texto quedó copiado; descargá el banner.');}
+};
+</script>
+</body></html>

@@ -1,0 +1,182 @@
+"""Detecta juegos gratis de Epic Games y arma el aviso para WhatsApp.
+
+Salidas:
+  docs/index.html  -> página con el mensaje, botón Copiar y botón Abrir WhatsApp
+  state.json       -> juegos ya avisados (para no repetir)
+  aviso.md         -> solo si hay juegos nuevos (el workflow lo usa para abrir un issue)
+Sin dependencias externas.
+"""
+import html
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+import banner
+
+API = ("https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
+       "?locale=es-ES&country=AR&allowCountries=AR")
+STORE = "https://store.epicgames.com/es-ES"
+BASE = Path(__file__).parent
+STATE = BASE / "state.json"
+REPO = os.environ.get("GITHUB_REPOSITORY", "usuario/epic-gratis-wpp")
+PAGE_URL = f"https://{REPO.split('/')[0].lower()}.github.io/{REPO.split('/')[1]}/"
+RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
+
+
+def fecha(iso):
+    d = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    # Argentina = UTC-3
+    d = d.astimezone(timezone.utc).timestamp() - 3 * 3600
+    d = datetime.fromtimestamp(d, timezone.utc)
+    return d.strftime("%d/%m %H:%M")
+
+
+def slug_de(el):
+    for m in (el.get("catalogNs") or {}).get("mappings") or []:
+        if m.get("pageSlug"):
+            return m["pageSlug"]
+    for m in el.get("offerMappings") or []:
+        if m.get("pageSlug"):
+            return m["pageSlug"]
+    s = el.get("productSlug") or ""
+    return s.split("/")[0] if s and s != "[]" else ""
+
+
+def imagen_de(el):
+    imgs = {i.get("type"): i.get("url") for i in el.get("keyImages") or []}
+    for t in ("OfferImageWide", "DieselStoreFrontWide", "featuredMedia", "Thumbnail"):
+        if imgs.get(t):
+            return imgs[t]
+    return next(iter(imgs.values()), "")
+
+
+def ofertas(el, clave):
+    promos = el.get("promotions") or {}
+    for grupo in promos.get(clave) or []:
+        for o in grupo.get("promotionalOffers") or []:
+            if (o.get("discountSetting") or {}).get("discountPercentage") == 0:
+                yield o
+
+
+def obtener():
+    req = urllib.request.Request(API, headers={"User-Agent": "epic-gratis-wpp"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.load(r)
+    els = data["data"]["Catalog"]["searchStore"]["elements"]
+    ahora, proximos = [], []
+    for el in els:
+        slug = slug_de(el)
+        base = {
+            "id": el.get("id"),
+            "titulo": el.get("title", "").strip(),
+            "link": f"{STORE}/p/{slug}" if slug else f"{STORE}/free-games",
+            "imagen": imagen_de(el),
+        }
+        for o in ofertas(el, "promotionalOffers"):
+            ahora.append({**base, "hasta": o["endDate"]})
+            break
+        for o in ofertas(el, "upcomingPromotionalOffers"):
+            proximos.append({**base, "desde": o["startDate"]})
+            break
+    return ahora, proximos
+
+
+def mensaje(ahora, proximos):
+    l = ["🎮 *JUEGOS GRATIS EN EPIC GAMES* 🎮", ""]
+    for j in ahora:
+        l += [f"✅ *{j['titulo']}*", f"⏳ Gratis hasta el {fecha(j['hasta'])} (hora ARG)",
+              f"👉 {j['link']}", ""]
+    if proximos:
+        l.append("🔜 *Próximamente:*")
+        for j in proximos:
+            nombre = j["titulo"] if "mystery" not in j["titulo"].lower() else "Juego misterioso"
+            l.append(f"• {nombre} — desde el {fecha(j['desde'])}")
+        l.append("")
+    l.append("Reclamalo antes de que termine y queda tuyo para siempre 🙌")
+    return "\n".join(l)
+
+
+def es_misterio(j):
+    return "mystery" in j["titulo"].lower() or "misterio" in j["titulo"].lower()
+
+
+def tarjetas_banner(ahora, proximos):
+    t = [{"titulo": j["titulo"], "imagen": j["imagen"], "franja": "GRATIS AHORA",
+          "linea": f"Gratis hasta el {fecha(j['hasta'])} (hora ARG)", "activa": True} for j in ahora]
+    for j in proximos:
+        m = es_misterio(j)
+        t.append({"titulo": "" if m else j["titulo"], "imagen": j["imagen"],
+                  "franja": "JUEGO MISTERIOSO" if m else "PRÓXIMAMENTE",
+                  "linea": f"Se desbloquea el {fecha(j['desde'])}", "activa": False})
+    return t
+
+
+def pagina(texto, version):
+    wa = "https://wa.me/?text=" + urllib.parse.quote(texto)
+    return f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juegos gratis Epic · aviso WhatsApp</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{{font-family:Outfit,sans-serif;background:#0b0f1a;color:#eef;padding:20px;max-width:760px;margin:auto}}
+h1{{font-size:22px}} img{{width:100%;border-radius:14px}}
+pre{{white-space:pre-wrap;background:#141a2b;padding:14px;border-radius:12px;font-family:inherit}}
+.btns{{display:flex;gap:10px;flex-wrap:wrap}}
+button,a.b{{flex:1;padding:14px;border:0;border-radius:12px;font:700 16px Outfit;cursor:pointer;text-align:center;text-decoration:none;color:#fff;background:#2b6cff}}
+.wa{{background:#25d366!important;color:#04210f!important}} small{{opacity:.7}}
+</style></head><body>
+<h1>🎮 Juegos gratis en Epic</h1>
+<img id="ban" src="banner.jpg?v={version}" alt="Banner juegos gratis">
+<div class="btns" style="margin-top:12px">
+<button class="wa" id="share">📲 Compartir banner + texto</button>
+<a class="b" href="banner.jpg?v={version}" download="juegos-gratis-epic.jpg">⬇ Descargar banner</a></div>
+<h2>Mensaje para el grupo</h2><pre id="t">{html.escape(texto)}</pre>
+<div class="btns"><button id="copy">Copiar texto</button><a class="b wa" href="{wa}">Abrir WhatsApp (solo texto)</a></div>
+<p><small>En el celular, «Compartir» manda la imagen con el texto como pie: elegí WhatsApp y el grupo.<br>Actualizado {datetime.now(timezone.utc).strftime('%d/%m/%Y %H:%M')} UTC</small></p>
+<script>
+const txt=document.getElementById('t').innerText;
+document.getElementById('copy').onclick=e=>{{navigator.clipboard.writeText(txt);e.target.textContent='¡Copiado!'}};
+document.getElementById('share').onclick=async()=>{{
+  const b=await (await fetch(document.getElementById('ban').src)).blob();
+  const f=new File([b],'juegos-gratis-epic.jpg',{{type:'image/jpeg'}});
+  if(navigator.canShare&&navigator.canShare({{files:[f]}})){{await navigator.share({{files:[f],text:txt}});}}
+  else{{navigator.clipboard.writeText(txt);alert('Tu navegador no comparte imágenes: el texto quedó copiado; descargá el banner.');}}
+}};
+</script>
+</body></html>"""
+
+
+def main():
+    ahora, proximos = obtener()
+    texto = mensaje(ahora, proximos)
+    (BASE / "docs").mkdir(exist_ok=True)
+    version = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
+    banner.generar(tarjetas_banner(ahora, proximos), BASE / "docs" / "banner.jpg")
+    (BASE / "docs" / "index.html").write_text(pagina(texto, version), encoding="utf-8")
+
+    vistos = set(json.loads(STATE.read_text("utf-8"))) if STATE.exists() else set()
+    claves = {f"{j['id']}|{j['hasta']}" for j in ahora}
+    nuevos = claves - vistos
+    aviso = BASE / "aviso.md"
+    if nuevos and ahora:
+        wa = "https://wa.me/?text=" + urllib.parse.quote(texto)
+        titulos = ", ".join(j["titulo"] for j in ahora)
+        aviso.write_text(
+            f"# Gratis en Epic: {titulos}\n\n"
+            f"![banner]({RAW}docs/banner.jpg?v={version})\n\n"
+            f"**[📲 Compartir banner + texto (desde el celu)]({PAGE_URL})** · "
+            f"[Solo texto por WhatsApp]({wa})\n\n"
+            f"```\n{texto}\n```\n", encoding="utf-8")
+        print(f"NUEVOS: {titulos}")
+    else:
+        aviso.unlink(missing_ok=True)
+        print("Sin novedades")
+    STATE.write_text(json.dumps(sorted(vistos | claves), indent=1), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
