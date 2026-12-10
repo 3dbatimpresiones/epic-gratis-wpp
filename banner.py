@@ -56,8 +56,12 @@ def generar(tarjetas, destino):
     d.rectangle((x - 3, y + 8, x + 43, y + 22), outline=WHITE, width=4)
     d.line((x + 20, y + 8, x + 20, y + 50), fill=WHITE, width=4)
     d.text((x + 64, y + 2), "Juegos gratuitos", font=fuente(48), fill=WHITE)
-    d.text((W - PAD, y + 30), "3DBAT · Makers Club", font=fuente(30, "Medium"),
-           fill=GREY, anchor="rm")
+    d.text((W - PAD - 84, y + 30), "GAMINGBAT", font=fuente(38),
+           fill=WHITE, anchor="rm")
+    logo = Path(__file__).parent / "logo" / "gamingbat.png"
+    if logo.exists():
+        lg = Image.open(logo).convert("RGBA").resize((72, 72), Image.LANCZOS)
+        img.paste(lg, (W - PAD - 72, y - 6), lg)
 
     top = 130
     for i, t in enumerate(tarjetas):
