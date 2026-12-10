@@ -94,15 +94,26 @@ def obtener():
     return ahora, proximos
 
 
+def navidad(ahora, proximos):
+    """Temporada navideña: diciembre, hasta el 10 de enero, o si hay juegos misteriosos."""
+    hoy = datetime.now(ARG)
+    return (hoy.month == 12 or (hoy.month == 1 and hoy.day <= 10)
+            or any(es_misterio(j) for j in ahora + proximos))
+
+
 def mensaje(ahora, proximos):
-    l = ["🎮 *JUEGOS GRATIS EN EPIC GAMES* 🎮", ""]
+    if navidad(ahora, proximos):
+        l = ["🎄 *JUEGOS GRATIS EN EPIC GAMES* 🎄", "🎁 *Temporada navideña:* todos los días a las 13:00 "
+             "Epic regala un juego distinto. ¡Entrá cada día a reclamarlo!", ""]
+    else:
+        l = ["🎮 *JUEGOS GRATIS EN EPIC GAMES* 🎮", ""]
     for j in ahora:
         l += [f"✅ *{j['titulo']}*", f"⏳ Gratis hasta {fecha(j['hasta'])} (hora ARG)",
               f"👉 {j['link']}", ""]
     if proximos:
         l.append("🔜 *Próximamente:*")
         for j in proximos:
-            nombre = j["titulo"] if "mystery" not in j["titulo"].lower() else "Juego misterioso"
+            nombre = "Juego misterioso 🎁" if es_misterio(j) else j["titulo"]
             l.append(f"• {nombre} — se desbloquea {fecha(j['desde'])}")
         l.append("")
     l.append("Reclamalo antes de que termine y queda tuyo para siempre 🙌")
@@ -138,7 +149,7 @@ pre{{white-space:pre-wrap;background:#141a2b;padding:14px;border-radius:12px;fon
 button,a.b{{flex:1;padding:14px;border:0;border-radius:12px;font:700 16px Outfit;cursor:pointer;text-align:center;text-decoration:none;color:#fff;background:#2b6cff}}
 .wa{{background:#25d366!important;color:#04210f!important}} small{{opacity:.7}}
 </style></head><body>
-<h1>🎮 Juegos gratis en Epic</h1>
+<h1>🎮 Juegos gratis en Epic Games</h1>
 <img id="ban" src="banner.jpg?v={version}" alt="Banner juegos gratis">
 <div class="btns" style="margin-top:12px">
 <button class="wa" id="share">📲 Compartir banner + texto</button>
@@ -164,7 +175,8 @@ def main():
     texto = mensaje(ahora, proximos)
     (BASE / "docs").mkdir(exist_ok=True)
     version = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
-    banner.generar(tarjetas_banner(ahora, proximos), BASE / "docs" / "banner.jpg")
+    banner.generar(tarjetas_banner(ahora, proximos), BASE / "docs" / "banner.jpg",
+                   navidad(ahora, proximos))
     (BASE / "docs" / "index.html").write_text(pagina(texto, version), encoding="utf-8")
 
     vistos = set(json.loads(STATE.read_text("utf-8"))) if STATE.exists() else set()
