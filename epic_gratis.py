@@ -6,6 +6,7 @@ Salidas:
   aviso.md         -> solo si hay juegos nuevos (el workflow lo usa para abrir un issue)
 Sin dependencias externas.
 """
+import hashlib
 import html
 import json
 import os
@@ -175,7 +176,7 @@ button,a.b{{flex:1;padding:14px;border:0;border-radius:12px;font:700 16px Outfit
 <p id="estado" class="estado">Paso 1: tocá «Copiar». Pegá el texto en WhatsApp y volvé a esta pestaña: se copia el banner solo.</p>
 <h2>Mensaje para el grupo</h2><pre id="t">{html.escape(texto)}</pre>
 <div class="btns"><a class="b" href="{wa}">Abrir WhatsApp (solo texto)</a></div>
-<p><small>Actualizado {datetime.now(timezone.utc).strftime('%d/%m/%Y %H:%M')} UTC</small></p>
+
 <script>
 const txt=document.getElementById('t').innerText, est=document.getElementById('estado');
 const cu=document.getElementById('cuenta'), hasta=cu.dataset.hasta?new Date(cu.dataset.hasta):null;
@@ -229,7 +230,7 @@ def main():
     ahora, proximos = obtener()
     texto = mensaje(ahora, proximos)
     (BASE / "docs").mkdir(exist_ok=True)
-    version = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
+    version = hashlib.sha1((texto + str([j["imagen"] for j in ahora + proximos])).encode()).hexdigest()[:10]
     banner.generar(tarjetas_banner(ahora, proximos), BASE / "docs" / "banner.jpg",
                    navidad(ahora, proximos), es_diario(ahora))
     cambios = [j["desde"] for j in proximos] + [j["hasta"] for j in ahora]

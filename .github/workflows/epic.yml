@@ -1,9 +1,7 @@
 name: Juegos gratis Epic
 on:
   schedule:
-    - cron: "2 16 * * *"    # 13:02 ARG: justo después del cambio de Epic (13:00)
-    - cron: "20 16 * * *"   # respaldos por si GitHub demora o Epic tarda en actualizar
-    - cron: "50 16 * * *"
+    - cron: "*/15 * * * *"   # cada 15 min (GitHub suele atrasar los programados); solo sube si cambió algo
   workflow_dispatch:
 permissions:
   contents: write
