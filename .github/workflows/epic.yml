@@ -1,27 +1,29 @@
 name: Juegos gratis Epic
 on:
   schedule:
-    - cron: "*/15 * * * *"   # cada 15 min (GitHub suele atrasar los programados); solo sube si cambió algo
+    - cron: "7,22,37,52 * * * *"   # GitHub lo ejecuta cada varias horas; esperar.py cubre el momento exacto
   workflow_dispatch:
 permissions:
   contents: write
   issues: write
+  actions: write   # para que esperar.py lance el relevo
+concurrency:
+  group: epic      # una sola a la vez
 jobs:
   revisar:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # lo último, aunque haya estado en cola
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q pillow
-      - run: python epic_gratis.py
-      - name: Guardar estado, banner y página
-        run: |
+      - run: |
           git config user.name "epic-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add state.json docs/
-          git diff --cached --quiet || { git commit -m "Actualiza juegos gratis"; git push; }
-      - name: Avisar con un issue
-        if: hashFiles('aviso.md') != ''
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh issue create --title "$(head -1 aviso.md | sed 's/^# //')" --body-file aviso.md --assignee "${{ github.repository_owner }}"
+      - name: Actualizar ahora
+        run: bash actualizar.sh
+      - name: Esperar el próximo cambio y actualizar
+        run: python esperar.py

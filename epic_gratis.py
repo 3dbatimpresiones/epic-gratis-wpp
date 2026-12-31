@@ -192,7 +192,9 @@ function tic(){{
   if(!hasta){{ cu.style.display='none'; return; }}
   const ms=hasta-Date.now();
   if(ms<=0){{
-    cu.innerHTML='🎁 ¡Epic ya liberó el nuevo juego!<b>Actualizando banner…</b><small>tarda unos minutos, la página se recarga sola</small>';
+    cu.innerHTML=ms>-30*60000
+      ?'🎁 ¡Epic ya liberó el nuevo juego!<b>Actualizando banner…</b><small>tarda unos minutos, la página se recarga sola</small>'
+      :'⚠️ El banner y el mensaje de abajo son del juego anterior<b>Actualización demorada</b><small>no los compartas todavía; se recarga sola cuando esté lista</small>';
     if(!buscando){{ buscando=true; buscarNuevo(); setInterval(buscarNuevo,60000); }}
     return;
   }}
